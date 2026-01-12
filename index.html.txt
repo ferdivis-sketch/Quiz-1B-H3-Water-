@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Nask - Hoofdstuk 3: Water Quiz</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --secondary-color: #f8f9fa;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --text-color: #212529; /* Donkerdere tekst voor beter contrast */
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #quiz-container {
+            background: white;
+            width: 95%;
+            max-width: 700px;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .header {
+            border-bottom: 2px solid var(--secondary-color);
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #dee2e6;
+            border-radius: 10px;
+            margin: 1rem 0;
+            height: 10px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .question-meta {
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 1.5rem;
+            color: #000;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        /* Specifieke styling voor de antwoordopties */
+        .option {
+            padding: 1.2rem;
+            border: 2px solid #ced4da;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #ffffff;
+            color: #212529 !important; /* Forceer donkere tekstkleur */
+            text-align: left;
+            font-size: 1.05rem;
+            font-weight: 500;
+            width: 100%;
+            display: block;
+            box-sizing: border-box;
+        }
+
+        .option:hover {
+            border-color: var(--primary-color);
+            background-color: #f8f9ff;
+            transform: translateY(-2px);
+        }
+
+        /* Kleuren bij beantwoording */
+        .option.correct {
+            background-color: #d4edda !important;
+            border-color: var(--success-color) !important;
+            color: #155724 !important;
+            font-weight: 700;
+        }
+
+        .option.wrong {
+            background-color: #f8d7da !important;
+            border-color: var(--error-color) !important;
+            color: #721c24 !important;
+        }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .controls {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        /* Algemene knopstijl voor actieknoppen */
+        .action-btn {
+            background-color: var(--primary-color);
+            color: white !important;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            background-color: #004494;
+        }
+
+        .action-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .score-circle {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 2rem auto;
+            box-shadow: 0 4px 15px rgba(0,86,179,0.3);
+        }
+
+        #final-score {
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <!-- Quiz Scherm -->
+    <div id="quiz-screen">
+        <div class="header">
+            <h1>Nova Nask: Hoofdstuk 3 Water</h1>
+            <div class="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+            <div class="question-meta" id="question-info">Vraag 1 van 30</div>
+        </div>
+
+        <div id="paragraph-title" style="font-weight: bold; color: var(--primary-color); margin-bottom: 0.5rem; text-transform: uppercase; font-size: 0.85rem;"></div>
+        <div class="question-text" id="question-text">Vraag wordt geladen...</div>
+        
+        <div class="options-container" id="options">
+            <!-- Opties worden hier dynamisch ingevoegd -->
+        </div>
+
+        <div class="controls">
+            <button id="next-btn" class="action-btn" disabled onclick="nextQuestion()">Volgende</button>
+        </div>
+    </div>
+
+    <!-- Resultaten Scherm -->
+    <div id="result-screen">
+        <h1>Quiz Voltooid!</h1>
+        <p>Gefeliciteerd, je hebt alle vragen beantwoord.</p>
+        <div class="score-circle">
+            <span id="final-score">0</span>
+            <span class="score-label">Goed</span>
+        </div>
+        <p id="feedback-text" style="font-size: 1.1rem; margin-bottom: 2rem; font-weight: 500;"></p>
+        <button class="action-btn" onclick="location.reload()">Opnieuw Starten</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // Paragraaf 1: Soorten water
+        { p: "§1 Soorten water", q: "Voor welk deel bestaat het menselijk lichaam uit water?", a: ["Ongeveer 30%", "Precies de helft", "Ongeveer twee derde deel", "Bijna 90%"], c: 2 },
+        { p: "§1 Soorten water", q: "Welk soort water bevat van nature veel zout?", a: ["Grondwater", "Oppervlaktewater", "Zeewater", "Regenwater"], c: 2 },
+        { p: "§1 Soorten water", q: "Hoe ontstaat regenwater volgens de tekst?", a: ["Doordat grondwater omhoog wordt gepompt.", "Doordat zeewater verdampt en later als neerslag uit wolken valt.", "Door het smelten van ijskappen in de oceaan.", "Direct vanuit rivieren die overstromen."], c: 1 },
+        { p: "§1 Soorten water", q: "Wat is de definitie van oppervlaktewater?", a: ["Water dat diep in de grond is gezakt.", "Water in rivieren, meren en sloten.", "Water dat alleen in de winter bevriest.", "Water dat uit de kraan komt bij het waterbedrijf."], c: 1 },
+        { p: "§1 Soorten water", q: "Welk bedrijf is verantwoordelijk voor het aanleggen van waterleidingen en de riolering in een huis?", a: ["Het waterbedrijf", "De gemeente", "Een installatiebedrijf", "Een zuiveringsstation"], c: 2 },
+        
+        // Paragraaf 2: Fasen van water
+        { p: "§2 Fasen van water", q: "Welke drie fasen (toestanden) van water worden in de tekst genoemd?", a: ["Regen, sneeuw en hagel", "Vloeibaar, vast en gasvormig", "Warm, koud en kokend", "Zoet, zout en brak"], c: 1 },
+        { p: "§2 Fasen van water", q: "Hoe noem je de fase-overgang waarbij water verandert van vloeibaar naar vast?", a: ["Smelten", "Verdampen", "Stollen (of bevriezen)", "Condenseren"], c: 2 },
+        { p: "§2 Fasen van water", q: "Wat gebeurt er als waterdamp afkoelt en weer vloeibaar water wordt?", a: ["Het gaat stollen.", "Het gaat condenseren.", "Het gaat verdampen.", "Het gaat smelten."], c: 1 },
+        { p: "§2 Fasen van water", q: "Wat is 'stoom' volgens de uitleg in de paragraaf?", a: ["Zichtbare druppeltjes in de lucht (zoals mist).", "De onzichtbare damp van kokend water.", "Bevroren waterdamp op een raam.", "Water dat langzaam uit een handdoek trekt."], c: 0 },
+        { p: "§2 Fasen van water", q: "Waarom droogt een natte handdoek sneller op een warme radiator?", a: ["Omdat water bij een hogere temperatuur sneller verdampt.", "Omdat de radiator het water uit de handdoek zuigt.", "Omdat de warmte de waterdamp direct laat bevriezen.", "Omdat de radiator de handdoek vloeibaar maakt."], c: 0 },
+
+        // Paragraaf 3: Smeltpunt en kookpunt
+        { p: "§3 Smeltpunt en kookpunt", q: "Bij welke temperatuur smelt ijs normaal gesproken?", a: ["Bij 100°C", "Bij 0°C", "Bij -10°C", "Bij 20°C"], c: 1 },
+        { p: "§3 Smeltpunt en kookpunt", q: "Wat gebeurt er met de temperatuur van water terwijl het kookt?", a: ["De temperatuur blijft 100°C zolang het water kookt.", "De temperatuur stijgt door naar 110°C.", "De temperatuur daalt omdat er damp ontsnapt.", "De temperatuur schommelt tussen 90°C en 100°C."], c: 0 },
+        { p: "§3 Smeltpunt en kookpunt", q: "Wat is een 'smeltpunt'?", a: ["De temperatuur waarbij een gas vloeibaar wordt.", "De temperatuur waarbij een vaste stof vloeibaar wordt.", "De tijd die nodig is om een ijsblokje te laten smelten.", "De plek waar het ijs het dunst is."], c: 1 },
+        { p: "§3 Smeltpunt en kookpunt", q: "Hoe kun je het kookpunt van water verlagen?", a: ["Door zout aan het water toe te voegen.", "Door de brander hoger te zetten.", "Door naar een plek te gaan waar de luchtdruk lager is.", "Het kookpunt van water is altijd overal hetzelfde."], c: 2 },
+        { p: "§3 Smeltpunt en kookpunt", q: "Wat gebeurt er met de moleculen in water als het kookpunt bereikt wordt?", a: ["Ze gaan langzamer bewegen.", "Ze gaan zo snel bewegen dat ze loskomen uit de vloeistof.", "Ze veranderen van kleur.", "Ze worden groter en zwaarder."], c: 1 },
+
+        // Paragraaf 4: Water als oplosmiddel
+        { p: "§4 Water als oplosmiddel", q: "Wat wordt bedoeld met water als 'oplosmiddel'?", a: ["Dat water andere stoffen wegspoelt.", "Dat stoffen in water verdeeld worden tot ze onzichtbaar zijn.", "Dat water alleen gebruikt wordt om schoon te maken.", "Dat water altijd zuiver is zonder andere stoffen."], c: 1 },
+        { p: "§4 Water als oplosmiddel", q: "Wat is een 'oplossing' in de scheikunde?", a: ["Een mengsel dat altijd troebel is.", "Een helder mengsel van een stof en een vloeistof.", "De uitkomst van een rekenopdracht.", "Water waaruit alle zouten zijn gehaald."], c: 1 },
+        { p: "§4 Water als oplosmiddel", q: "Welke stof lost goed op in water?", a: ["Zand", "Olie", "Suiker", "Baksteen"], c: 2 },
+        { p: "§4 Water als oplosmiddel", q: "Wat gebeurt er als een oplossing 'verzadigd' is?", a: ["Er kan niet meer worden opgelost; de rest zakt naar de bodem.", "De oplossing is heel erg verdund.", "De oplossing is precies 100°C.", "Het water is volledig verdampt."], c: 0 },
+        { p: "§4 Water als oplosmiddel", q: "Hoe kun je een stof sneller laten oplossen in water?", a: ["Door het water af te koelen.", "Door heel voorzichtig te kijken.", "Door te roeren of het water te verwarmen.", "Door een groter stuk van de stof te gebruiken."], c: 2 },
+
+        // Paragraaf 5: Stoffen scheiden
+        { p: "§5 Stoffen scheiden", q: "Wat is 'filtreren'?", a: ["Scheiden van een vloeistof en een vaste stof die niet is opgelost.", "Het laten verdampen van water om zout over te houden.", "Het toevoegen van chloor aan water.", "Het mengen van twee vloeistoffen."], c: 0 },
+        { p: "§5 Stoffen scheiden", q: "Hoe noem je de vaste stof die achterblijft in het filter?", a: ["Het filtraat", "Het residu", "De oplossing", "De suspensie"], c: 1 },
+        { p: "§5 Stoffen scheiden", q: "Wat is 'indampen'?", a: ["Een vloeistof door een zeef halen.", "Een opgeloste stof terugkrijgen door verdamping.", "Vloeistoffen scheiden op basis van gewicht.", "Water toevoegen aan sap."], c: 1 },
+        { p: "§5 Stoffen scheiden", q: "Welke methode gebruik je om zand uit water te halen?", a: ["Indampen", "Filtreren", "Destilleren", "Adsorberen"], c: 1 },
+        { p: "§5 Stoffen scheiden", q: "Wat is het verschil tussen filtraat en residu?", a: ["Filtraat gaat door het filter, residu blijft achter.", "Residu gaat door het filter, filtraat blijft achter.", "Er is geen verschil.", "Filtraat is altijd zout water."], c: 0 },
+
+        // Paragraaf 6: Drinkwater maken
+        { p: "§6 Drinkwater maken", q: "Waarvan wordt in Nederland het meeste drinkwater gemaakt?", a: ["Zeewater", "Grondwater", "Regenwater", "Afvalwater"], c: 1 },
+        { p: "§6 Drinkwater maken", q: "Wat gebeurt er in een 'spaarbekken'?", a: ["Geld sparen voor onderhoud.", "Vaste deeltjes zakken naar de bodem.", "Chloor toevoegen aan het water.", "Water verhitten tot het kookpunt."], c: 1 },
+        { p: "§6 Drinkwater maken", q: "Waarom wordt UV-straling gebruikt bij de waterzuivering?", a: ["Voor de smaak.", "Om bacteriën te doden.", "Om zout te verwijderen.", "Om het water blauwer te maken."], c: 1 },
+        { p: "§6 Drinkwater maken", q: "Wat betekent 'adsorberen'?", a: ["Laten zinken van zand.", "Deeltjes laten vastplakken aan koolstof.", "Water koken om stoom te maken.", "Extra mineralen toevoegen."], c: 1 },
+        { p: "§6 Drinkwater maken", q: "Hoe kun je van zeewater zuiver drinkwater maken?", a: ["Door een koffiefilter gebruiken.", "Door te destilleren.", "Door hard te schudden.", "Door extra zout toe te voegen."], c: 1 }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options');
+    const nextBtn = document.getElementById('next-btn');
+    const questionInfo = document.getElementById('question-info');
+    const progressBar = document.getElementById('progress-bar');
+    const paragraphTitle = document.getElementById('paragraph-title');
+
+    function loadQuestion() {
+        answered = false;
+        nextBtn.disabled = true;
+        nextBtn.innerText = currentQuestionIndex === questions.length - 1 ? "Bekijk Resultaat" : "Volgende";
+        
+        const currentQuestion = questions[currentQuestionIndex];
+        
+        // Update UI
+        paragraphTitle.innerText = currentQuestion.p;
+        questionText.innerText = currentQuestion.q;
+        questionInfo.innerText = `Vraag ${currentQuestionIndex + 1} van ${questions.length}`;
+        progressBar.style.width = `${((currentQuestionIndex) / questions.length) * 100}%`;
+
+        optionsContainer.innerHTML = '';
+
+        currentQuestion.a.forEach((optionText, index) => {
+            const button = document.createElement('button');
+            button.classList.add('option');
+            button.innerText = optionText;
+            button.onclick = () => selectOption(index);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function selectOption(index) {
+        if (answered) return;
+        
+        answered = true;
+        const currentQuestion = questions[currentQuestionIndex];
+        const buttons = optionsContainer.getElementsByClassName('option');
+
+        if (index === currentQuestion.c) {
+            buttons[index].classList.add('correct');
+            score++;
+        } else {
+            buttons[index].classList.add('wrong');
+            buttons[currentQuestion.c].classList.add('correct');
+        }
+
+        for (let btn of buttons) {
+            btn.classList.add('disabled');
+        }
+
+        nextBtn.disabled = false;
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        progressBar.style.width = '100%';
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+
+        const feedback = document.getElementById('feedback-text');
+        const percentage = (score / questions.length) * 100;
+        
+        if (percentage >= 80) {
+            feedback.innerText = "Uitstekend gedaan! Je bent een echte water-expert.";
+        } else if (percentage >= 55) {
+            feedback.innerText = "Goed gedaan! Je hebt een voldoende score behaald.";
+        } else {
+            feedback.innerText = "Nog even oefenen. Bekijk de theorie van dit hoofdstuk nog een keer.";
+        }
+    }
+
+    window.onload = loadQuestion;
+</script>
+
+</body>
+</html>
